@@ -12,16 +12,23 @@ var dash := 0.0
 var lightning := 0.0
 var combo := 0
 var fingers := {}
-var buttons := [Vector2(70,460),Vector2(150,460),Vector2(730,460),Vector2(810,460),Vector2(890,460),Vector2(890,365)]
+var buttons := [Vector2(85,475),Vector2(195,475),Vector2(655,475),Vector2(765,475),Vector2(875,475),Vector2(875,365)]
 var labels := ["<",">","SALTO","ESPADA","RAYO","DASH"]
 var font := ThemeDB.fallback_font
 
 func _input(event):
 	if event is InputEventScreenTouch:
 		if event.pressed:
+			if (hp <= 0 or enemy_hp <= 0) and event.position.distance_to(Vector2(480,230)) < 95:
+				hp = 100
+				mp = 100
+				enemy_hp = 100
+				p = Vector2(220,410)
+				enemy = Vector2(710,410)
+				return
 			fingers[event.index] = event.position
 			for i in range(2,6):
-				if event.position.distance_to(buttons[i]) < 40:
+				if event.position.distance_to(buttons[i]) < 50:
 					action(i)
 		else:
 			fingers.erase(event.index)
@@ -56,8 +63,8 @@ func action(i):
 func _process(dt):
 	var move := float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A))
 	for pos in fingers.values():
-		if pos.distance_to(buttons[0]) < 40: move = -1
-		if pos.distance_to(buttons[1]) < 40: move = 1
+		if pos.distance_to(buttons[0]) < 50: move = -1
+		if pos.distance_to(buttons[1]) < 50: move = 1
 	if move != 0: facing = int(move)
 	p.x = clampf(p.x + (facing*800 if dash > 0 else move*230)*dt,30,930)
 	velocity += 1250*dt
@@ -86,7 +93,7 @@ func _draw():
 		draw_rect(Rect2(i*85+25,90,48,310),Color("#141e30"))
 	draw_rect(Rect2(0,410,960,130),Color("#263247"))
 	draw_line(Vector2(0,410),Vector2(960,410),Color("#526781"),3)
-	draw_set_transform(p,0,Vector2(facing,1))
+	draw_set_transform(p,0,Vector2(facing*1.45,1.45))
 	draw_colored_polygon(PackedVector2Array([Vector2(-12,-45),Vector2(12,-45),Vector2(23,-5),Vector2(-20,-5)]),Color("#080d18"))
 	draw_rect(Rect2(-10,-60,20,18),Color("#d2b7b1"))
 	draw_colored_polygon(PackedVector2Array([Vector2(-15,-54),Vector2(-12,-73),Vector2(-3,-67),Vector2(5,-76),Vector2(16,-65),Vector2(12,-54)]),Color("#e5eaff"))
@@ -103,13 +110,17 @@ func _draw():
 		draw_rect(Rect2(enemy.x-20,enemy.y-45,40,45),Color("#582d50"))
 		draw_rect(Rect2(enemy.x-12,enemy.y-35,7,4),Color.RED)
 		draw_rect(Rect2(enemy.x-20,enemy.y-55,40*enemy_hp/100,4),Color.RED)
-	draw_string(font,Vector2(20,25),"RYU KUROSAKI | LV.1 | RANGO E",HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color.WHITE)
-	draw_rect(Rect2(20,35,180,12),Color("#42202c"))
-	draw_rect(Rect2(20,35,180*hp/100,12),Color("#df4555"))
-	draw_rect(Rect2(20,53,180,10),Color("#203252"))
-	draw_rect(Rect2(20,53,180*mp/100,10),Color("#388bff"))
+	draw_string(font,Vector2(30,30),"RYU KUROSAKI | LV.1 | RANGO E",HORIZONTAL_ALIGNMENT_LEFT,-1,24,Color.WHITE)
+	draw_rect(Rect2(30,42,240,12),Color("#42202c"))
+	draw_rect(Rect2(30,42,240*hp/100,12),Color("#df4555"))
+	draw_rect(Rect2(30,62,240,10),Color("#203252"))
+	draw_rect(Rect2(30,62,240*mp/100,10),Color("#388bff"))
 	for i in range(6):
-		draw_circle(buttons[i],35,Color("#304867"))
-		draw_string(font,buttons[i]+Vector2(-27,5),labels[i],HORIZONTAL_ALIGNMENT_CENTER,54,12,Color.WHITE)
+		draw_circle(buttons[i],48,Color("#304867"))
+		draw_arc(buttons[i],48,0,TAU,48,Color("#729bc9"),2,true)
+		draw_string(font,buttons[i]+Vector2(-46,7),labels[i],HORIZONTAL_ALIGNMENT_CENTER,92,18,Color.WHITE)
 	if hp<=0 or enemy_hp<=0:
 		draw_string(font,Vector2(310,170),"VICTORIA" if enemy_hp<=0 else "DERROTA",HORIZONTAL_ALIGNMENT_LEFT,-1,32,Color.WHITE)
+
+		draw_rect(Rect2(385,200,190,60),Color("#304867"))
+		draw_string(font,Vector2(385,238),"REINTENTAR",HORIZONTAL_ALIGNMENT_CENTER,190,22,Color.WHITE)
