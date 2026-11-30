@@ -1,0 +1,115 @@
+extends Node2D
+
+var p := Vector2(220, 410)
+var velocity := 0.0
+var facing := 1
+var hp := 100.0
+var mp := 100.0
+var enemy_hp := 100.0
+var enemy := Vector2(710, 410)
+var attack := 0.0
+var dash := 0.0
+var lightning := 0.0
+var combo := 0
+var fingers := {}
+var buttons := [Vector2(70,460),Vector2(150,460),Vector2(730,460),Vector2(810,460),Vector2(890,460),Vector2(890,365)]
+var labels := ["<",">","SALTO","ESPADA","RAYO","DASH"]
+var font := ThemeDB.fallback_font
+
+func _input(event):
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			fingers[event.index] = event.position
+			for i in range(2,6):
+				if event.position.distance_to(buttons[i]) < 40:
+					action(i)
+		else:
+			fingers.erase(event.index)
+	elif event is InputEventScreenDrag:
+		fingers[event.index] = event.position
+	elif event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_SPACE: action(2)
+			KEY_Z: action(3)
+			KEY_X: action(4)
+			KEY_C: action(5)
+
+func action(i):
+	match i:
+		2:
+			if p.y >= 409: velocity = -490
+		3:
+			if attack <= 0:
+				combo = combo % 3 + 1
+				attack = 0.25
+				if abs(enemy.x-p.x) < 110 and abs(enemy.y-p.y) < 70: enemy_hp = maxf(0,enemy_hp-15)
+		4:
+			if mp >= 20 and lightning <= 0:
+				mp -= 20
+				lightning = 0.35
+				if abs(enemy.x-p.x) < 350: enemy_hp = maxf(0,enemy_hp-35)
+		5:
+			if dash <= 0 and mp >= 10:
+				mp -= 10
+				dash = 0.18
+
+func _process(dt):
+	var move := float(Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A))
+	for pos in fingers.values():
+		if pos.distance_to(buttons[0]) < 40: move = -1
+		if pos.distance_to(buttons[1]) < 40: move = 1
+	if move != 0: facing = int(move)
+	p.x = clampf(p.x + (facing*800 if dash > 0 else move*230)*dt,30,930)
+	velocity += 1250*dt
+	p.y = minf(410,p.y+velocity*dt)
+	if p.y >= 410: velocity = 0
+	attack = maxf(0,attack-dt)
+	dash = maxf(0,dash-dt)
+	lightning = maxf(0,lightning-dt)
+	mp = minf(100,mp+8*dt)
+	if enemy_hp > 0:
+		enemy.x = move_toward(enemy.x,p.x,55*dt)
+		if abs(enemy.x-p.x)<35 and abs(enemy.y-p.y)<40 and dash<=0: hp = maxf(0,hp-12*dt)
+	if hp <= 0 or enemy_hp <= 0:
+		if Input.is_key_pressed(KEY_R):
+			hp=100
+			mp=100
+			enemy_hp=100
+			p=Vector2(220,410)
+			enemy=Vector2(710,410)
+	queue_redraw()
+
+func _draw():
+	draw_rect(Rect2(0,0,960,540),Color("#101625"))
+	for i in range(12):
+		draw_rect(Rect2(i*85,70,25,340),Color("#202b40"))
+		draw_rect(Rect2(i*85+25,90,48,310),Color("#141e30"))
+	draw_rect(Rect2(0,410,960,130),Color("#263247"))
+	draw_line(Vector2(0,410),Vector2(960,410),Color("#526781"),3)
+	draw_set_transform(p,0,Vector2(facing,1))
+	draw_colored_polygon(PackedVector2Array([Vector2(-12,-45),Vector2(12,-45),Vector2(23,-5),Vector2(-20,-5)]),Color("#080d18"))
+	draw_rect(Rect2(-10,-60,20,18),Color("#d2b7b1"))
+	draw_colored_polygon(PackedVector2Array([Vector2(-15,-54),Vector2(-12,-73),Vector2(-3,-67),Vector2(5,-76),Vector2(16,-65),Vector2(12,-54)]),Color("#e5eaff"))
+	draw_rect(Rect2(3,-55,7,3),Color("#40caff"))
+	draw_line(Vector2(-6,-15),Vector2(-8,0),Color("#0a0c14"),8)
+	draw_line(Vector2(6,-15),Vector2(9,0),Color("#0a0c14"),8)
+	draw_line(Vector2(10,-30),Vector2(36,-65),Color("#83dfff"),5)
+	if attack>0: draw_arc(Vector2(12,-30),55,-1.5,1.3,24,Color("#62caff"),7,true)
+	if lightning>0:
+		for i in range(5):
+			draw_polyline(PackedVector2Array([Vector2(20,-30),Vector2(65,-55+i*8),Vector2(110,-20-i*5),Vector2(170,-50),Vector2(300,-30)]),Color("#54baff"),3,true)
+	draw_set_transform(Vector2.ZERO)
+	if enemy_hp>0:
+		draw_rect(Rect2(enemy.x-20,enemy.y-45,40,45),Color("#582d50"))
+		draw_rect(Rect2(enemy.x-12,enemy.y-35,7,4),Color.RED)
+		draw_rect(Rect2(enemy.x-20,enemy.y-55,40*enemy_hp/100,4),Color.RED)
+	draw_string(font,Vector2(20,25),"RYU KUROSAKI | LV.1 | RANGO E",HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color.WHITE)
+	draw_rect(Rect2(20,35,180,12),Color("#42202c"))
+	draw_rect(Rect2(20,35,180*hp/100,12),Color("#df4555"))
+	draw_rect(Rect2(20,53,180,10),Color("#203252"))
+	draw_rect(Rect2(20,53,180*mp/100,10),Color("#388bff"))
+	for i in range(6):
+		draw_circle(buttons[i],35,Color("#304867"))
+		draw_string(font,buttons[i]+Vector2(-27,5),labels[i],HORIZONTAL_ALIGNMENT_CENTER,54,12,Color.WHITE)
+	if hp<=0 or enemy_hp<=0:
+		draw_string(font,Vector2(310,170),"VICTORIA" if enemy_hp<=0 else "DERROTA",HORIZONTAL_ALIGNMENT_LEFT,-1,32,Color.WHITE)
